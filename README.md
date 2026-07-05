@@ -1,5 +1,7 @@
 # AI Founder Tier List — Multiplayer
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sawaiz/tierList)
+
 A realtime, multiplayer tier list for AI founders. Everyone who opens the page
 sees the same board and watches each other's moves live.
 
@@ -18,8 +20,11 @@ python3 server.py
 Then open http://localhost:3000. Anyone on your network can join at
 `http://<your-lan-ip>:3000` (find yours with `ipconfig getifaddr en0`).
 
-To share beyond your network, tunnel it, e.g. `ngrok http 3000` or
-`cloudflared tunnel --url http://localhost:3000`.
+To share beyond your network, tunnel it (`ngrok http 3000`) — or deploy it
+with the button above: sign in to [Render](https://render.com) with GitHub,
+and it hosts the server for free (the free tier sleeps after 15 min idle and
+takes ~30s to wake). Note the free tier's disk is ephemeral, so `state.json`
+resets when the service redeploys or wakes from sleep.
 
 ## Notes
 
