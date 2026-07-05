@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Founder Tier List — Multiplayer</title>
+<style>
+  :root {
+    --bg: #101014;
+    --panel: #1a1a21;
+    --card: #26262f;
+    --text: #eaeaf0;
+    --muted: #8b8b99;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 20px clamp(12px, 4vw, 48px) 60px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .3px; }
+  h1 span { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 10px; }
+  #users { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .user-chip {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid #2c2c36;
+    border-radius: 999px;
+    padding: 4px 12px 4px 5px;
+    font-size: 13px;
+  }
+  .user-chip .dot { width: 18px; height: 18px; border-radius: 50%; }
+  .user-chip.me { cursor: pointer; border-color: #4a4a5c; }
+  .user-chip.me:hover { border-color: #6a6a80; }
+
+  .tier-row {
+    display: flex;
+    background: var(--panel);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    min-height: 84px;
+  }
+  .tier-label {
+    flex: 0 0 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    font-weight: 800;
+    color: #14141a;
+  }
+  .tier-cards {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 8px;
+    padding: 8px;
+    transition: background .15s;
+  }
+  .tier-cards.drag-over { background: rgba(255,255,255,.05); }
+
+  #pool-section { margin-top: 26px; }
+  #pool-section h2 { font-size: 14px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px; }
+  #pool { background: var(--panel); border-radius: 10px; min-height: 100px; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
+  #pool.drag-over { background: #20202a; }
+
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--card);
+    border: 1px solid #33333f;
+    border-radius: 9px;
+    padding: 7px 13px 7px 8px;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+  }
+  .card:active { cursor: grabbing; }
+  .card:hover { border-color: #52526a; }
+  .card.dragging { opacity: .35; }
+  .card.ghost {
+    position: fixed;
+    left: 0; top: 0;
+    z-index: 1000;
+    pointer-events: none;
+    margin: 0;
+    box-shadow: 0 12px 32px rgba(0,0,0,.55);
+    transform: scale(1.06) rotate(2deg);
+    border-color: #7c8cff;
+  }
+  body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+  .card .avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: #fff;
+    flex-shrink: 0;
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+  .card .who { display: flex; flex-direction: column; }
+  .card .who b { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .card .who small { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+
+  .placeholder {
+    width: 3px;
+    border-radius: 2px;
+    background: #7c8cff;
+    align-self: stretch;
+    margin: 2px -1px;
+  }
+
+  #feed {
+    position: fixed;
+    left: 16px; bottom: 14px;
+    display: flex; flex-direction: column; gap: 5px;
+    pointer-events: none;
+    max-width: 70vw;
+  }
+  .feed-item {
+    background: rgba(26,26,33,.92);
+    border: 1px solid #2c2c36;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: var(--muted);
+    animation: fadeout 5s forwards;
+  }
+  .feed-item b { color: var(--text); }
+  @keyframes fadeout { 0%,75% { opacity: 1; } 100% { opacity: 0; } }
+
+  #status { font-size: 12px; color: var(--muted); }
+  #status.offline { color: #ff8080; }
+
+  @media (max-width: 600px) {
+    body { padding: 12px 10px 40px; }
+    h1 { font-size: 18px; }
+    h1 span { display: block; margin: 2px 0 0; font-size: 12px; }
+    .tier-row { min-height: 62px; margin-bottom: 6px; }
+    .tier-label { flex: 0 0 44px; font-size: 22px; }
+    .tier-cards { gap: 6px; padding: 6px; }
+    #pool { gap: 6px; padding: 8px; }
+    .card { padding: 5px 9px 5px 6px; gap: 7px; border-radius: 8px; }
+    .card .avatar { width: 30px; height: 30px; font-size: 11px; }
+    .card .who b { font-size: 12.5px; }
+    .card .who small { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Founder Tier List <span>drag to rank &middot; live for everyone here</span></h1>
+  <div style="display:flex;align-items:center;gap:14px">
+    <div id="status">connecting…</div>
+    <div id="users"></div>
+  </div>
+</header>
+
+<div id="tiers"></div>
+
+<section id="pool-section">
+  <h2>Unranked — drag them up</h2>
+  <div id="pool" class="dropzone" data-tier="pool"></div>
+</section>
+
+<div id="feed"></div>
+
+<script>
+const FOUNDERS = {
+  altman:  { name: "Sam Altman",       org: "OpenAI",           hue: 24  },
+  elon:    { name: "Elon Musk",        org: "xAI / Tesla",      hue: 0   },
+  dario:   { name: "Dario Amodei",     org: "Anthropic",        hue: 16  },
+  demis:   { name: "Demis Hassabis",   org: "Google DeepMind",  hue: 210 },
+  ilya:    { name: "Ilya Sutskever",   org: "SSI",              hue: 260 },
+  mira:    { name: "Mira Murati",      org: "Thinking Machines",hue: 320 },
+  greg:    { name: "Greg Brockman",    org: "OpenAI",           hue: 40  },
+  zuck:    { name: "Mark Zuckerberg",  org: "Meta AI",          hue: 220 },
+  jensen:  { name: "Jensen Huang",     org: "NVIDIA",           hue: 120 },
+  mustafa: { name: "Mustafa Suleyman", org: "Microsoft AI",     hue: 190 },
+  wang:    { name: "Alexandr Wang",    org: "Scale AI",         hue: 280 },
+  mensch:  { name: "Arthur Mensch",    org: "Mistral",          hue: 30  },
+  liang:   { name: "Liang Wenfeng",    org: "DeepSeek",         hue: 235 },
+  clem:    { name: "Clem Delangue",    org: "Hugging Face",     hue: 50  },
+  noam:    { name: "Noam Shazeer",     org: "Character.AI",     hue: 175 },
+  emad:    { name: "Emad Mostaque",    org: "Stability AI",     hue: 300 },
+  aidan:   { name: "Aidan Gomez",      org: "Cohere",           hue: 145 },
+};
+
+const TIER_COLORS = { S: "#ff7f7f", A: "#ffbf7f", B: "#ffdf7f", C: "#bfff7f", D: "#7fbfff", F: "#bf7fff" };
+const TIERS = ["S", "A", "B", "C", "D", "F"];
+
+// ---- identity ----------------------------------------------------------
+const ADJ = ["Swift","Brave","Sneaky","Cosmic","Turbo","Chill","Feral","Noble","Quantum","Spicy"];
+const ANIMAL = ["Otter","Falcon","Panda","Mantis","Walrus","Lynx","Gecko","Heron","Badger","Axolotl"];
+let myName = localStorage.getItem("tl-name") ||
+  ADJ[Math.random()*ADJ.length|0] + " " + ANIMAL[Math.random()*ANIMAL.length|0];
+let myColor = localStorage.getItem("tl-color") ||
+  "hsl(" + (Math.random()*360|0) + ",70%,60%)";
+localStorage.setItem("tl-name", myName);
+localStorage.setItem("tl-color", myColor);
+
+// ---- build tier rows ---------------------------------------------------
+const tiersEl = document.getElementById("tiers");
+for (const t of TIERS) {
+  const row = document.createElement("div");
+  row.className = "tier-row";
+  row.innerHTML = '<div class="tier-label" style="background:' + TIER_COLORS[t] + '">' + t + "</div>" +
+                  '<div class="tier-cards dropzone" data-tier="' + t + '"></div>';
+  tiersEl.appendChild(row);
+}
+
+function makeCard(id) {
+  const f = FOUNDERS[id];
+  const initials = f.name.split(" ").map(w => w[0]).join("").slice(0, 2);
+  const el = document.createElement("div");
+  el.className = "card";
+  el.dataset.id = id;
+  el.innerHTML =
+    '<div class="avatar" style="background:linear-gradient(135deg,hsl(' + f.hue + ',65%,55%),hsl(' + (f.hue + 40) + ',65%,40%))">' + initials + "</div>" +
+    '<div class="who"><b>' + f.name + "</b><small>" + f.org + "</small></div>";
+  return el;
+}
+
+// ---- render ------------------------------------------------------------
+let state = null;          // { S:[ids], ..., pool:[ids] }
+let dragging = null;       // founder id being dragged
+let pendingState = null;   // remote state that arrived mid-drag
+
+function render() {
+  if (!state) return;
+  for (const zone of document.querySelectorAll(".dropzone")) {
+    zone.innerHTML = "";
+    for (const id of (state[zone.dataset.tier] || [])) zone.appendChild(makeCard(id));
+  }
+}
+
+// ---- drag & drop (pointer events: works for mouse AND touch) -----------
+const placeholder = document.createElement("div");
+placeholder.className = "placeholder";
+
+// mouse: drag starts after 4px of movement.
+// touch: hold ~180ms to lift a card (so normal page scrolling still works);
+//        moving >12px before the hold expires means the finger is scrolling.
+let drag = null; // { id, card, ghost, type, pointerId, startX/Y, lastX/Y, offX/Y, active, holdTimer }
+let scrollVel = 0, scrollRaf = null;
+
+function insertIndex(zone, x, y) {
+  const cards = [...zone.querySelectorAll(".card:not(.dragging)")];
+  for (let i = 0; i < cards.length; i++) {
+    const r = cards[i].getBoundingClientRect();
+    if (y < r.top - 4) return i;                       // row above this card
+    if (y <= r.bottom + 4 && x < r.left + r.width / 2) return i;
+  }
+  return cards.length;
+}
+
+document.addEventListener("pointerdown", e => {
+  const card = e.target.closest(".card");
+  if (!card || !card.closest(".dropzone") || drag) return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  drag = {
+    id: card.dataset.id, card, type: e.pointerType, pointerId: e.pointerId,
+    startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
+    active: false, holdTimer: null, ghost: null,
+  };
+  try { card.setPointerCapture(e.pointerId); } catch (_) {}
+  if (e.pointerType === "mouse") e.preventDefault();
+  else drag.holdTimer = setTimeout(() => {
+    if (drag && !drag.active) activateDrag(drag.lastX, drag.lastY);
+  }, 180);
+});
+
+function activateDrag(x, y) {
+  const r = drag.card.getBoundingClientRect();
+  drag.offX = x - r.left;
+  drag.offY = y - r.top;
+  const ghost = drag.card.cloneNode(true);
+  ghost.classList.add("ghost");
+  ghost.style.width = r.width + "px";
+  document.body.appendChild(ghost);
+  drag.ghost = ghost;
+  drag.active = true;
+  dragging = drag.id;
+  drag.card.classList.add("dragging");
+  document.body.classList.add("is-dragging");
+  if (navigator.vibrate) navigator.vibrate(10);
+  updateTarget(x, y);
+}
+
+function updateTarget(x, y) {
+  drag.ghost.style.left = (x - drag.offX) + "px";
+  drag.ghost.style.top = (y - drag.offY) + "px";
+  const el = document.elementFromPoint(x, y);
+  const zone = el && el.closest(".dropzone");
+  document.querySelectorAll(".drag-over").forEach(z => { if (z !== zone) z.classList.remove("drag-over"); });
+  if (zone) {
+    zone.classList.add("drag-over");
+    const idx = insertIndex(zone, x, y);
+    const cards = [...zone.querySelectorAll(".card:not(.dragging)")];
+    if (idx >= cards.length) zone.appendChild(placeholder);
+    else zone.insertBefore(placeholder, cards[idx]);
+  } else {
+    placeholder.remove();
+  }
+}
+
+// auto-scroll the page while dragging near the top/bottom edge
+function autoScroll(y) {
+  const margin = 70;
+  scrollVel = y < margin ? -Math.ceil((margin - y) / 5)
+            : y > innerHeight - margin ? Math.ceil((y - (innerHeight - margin)) / 5)
+            : 0;
+  if (scrollVel && !scrollRaf) scrollRaf = requestAnimationFrame(scrollStep);
+}
+
+function scrollStep() {
+  scrollRaf = null;
+  if (!drag || !drag.active || !scrollVel) return;
+  window.scrollBy(0, scrollVel);
+  updateTarget(drag.lastX, drag.lastY);
+  scrollRaf = requestAnimationFrame(scrollStep);
+}
+
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  drag.lastX = e.clientX;
+  drag.lastY = e.clientY;
+  if (!drag.active) {
+    const moved = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    if (drag.type === "mouse") { if (moved > 4) activateDrag(e.clientX, e.clientY); }
+    else if (moved > 12) endDrag();                    // finger is scrolling, not dragging
+    return;
+  }
+  updateTarget(e.clientX, e.clientY);
+  autoScroll(e.clientY);
+});
+
+document.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  if (!drag.active) { endDrag(); return; }
+  const id = drag.id;
+  const zone = placeholder.parentElement && placeholder.parentElement.closest(".dropzone");
+  let tier = null, idx = 0;
+  if (zone) {
+    tier = zone.dataset.tier;
+    idx = [...zone.querySelectorAll(".card:not(.dragging)")]
+      .filter(c => c.compareDocumentPosition(placeholder) & Node.DOCUMENT_POSITION_FOLLOWING).length;
+  }
+  endDrag();
+  if (tier) {
+    // optimistic local apply
+    for (const t in state) state[t] = state[t].filter(x => x !== id);
+    state[tier].splice(idx, 0, id);
+    fetch("/move", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, tier, index: idx, by: myName }),
+    }).catch(() => {});
+  }
+  render();
+});
+
+document.addEventListener("pointercancel", e => {
+  if (drag && e.pointerId === drag.pointerId) endDrag();
+});
+
+function endDrag() {
+  clearTimeout(drag.holdTimer);
+  if (drag.ghost) drag.ghost.remove();
+  drag.card.classList.remove("dragging");
+  drag = null;
+  dragging = null;
+  scrollVel = 0;
+  placeholder.remove();
+  document.body.classList.remove("is-dragging");
+  document.querySelectorAll(".drag-over").forEach(z => z.classList.remove("drag-over"));
+  if (pendingState) { state = pendingState; pendingState = null; render(); }
+}
+
+// while a card is lifted, stop the browser from scrolling under the finger
+document.addEventListener("touchmove", e => {
+  if (drag && drag.active) e.preventDefault();
+}, { passive: false });
+
+// suppress the long-press context menu on mobile
+document.addEventListener("contextmenu", e => {
+  if (drag) e.preventDefault();
+});
+
+// ---- realtime ----------------------------------------------------------
+const statusEl = document.getElementById("status");
+const usersEl = document.getElementById("users");
+const feedEl = document.getElementById("feed");
+let es = null;
+
+function connect() {
+  es = new EventSource("/events?name=" + encodeURIComponent(myName) +
+                       "&color=" + encodeURIComponent(myColor));
+  es.onopen = () => { statusEl.textContent = "live"; statusEl.classList.remove("offline"); };
+  es.onerror = () => { statusEl.textContent = "reconnecting…"; statusEl.classList.add("offline"); };
+  es.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === "state") {
+      if (dragging) pendingState = msg.tiers;
+      else { state = msg.tiers; render(); }
+      if (msg.by && msg.by !== myName && msg.moved) {
+        const item = document.createElement("div");
+        item.className = "feed-item";
+        const dest = msg.to === "pool" ? "unranked" : msg.to + " tier";
+        item.innerHTML = "<b>" + escapeHtml(msg.by) + "</b> moved <b>" +
+                         FOUNDERS[msg.moved].name + "</b> to <b>" + dest + "</b>";
+        feedEl.appendChild(item);
+        setTimeout(() => item.remove(), 5000);
+        while (feedEl.children.length > 4) feedEl.firstChild.remove();
+      }
+    } else if (msg.type === "users") {
+      usersEl.innerHTML = "";
+      for (const u of msg.users) {
+        const chip = document.createElement("div");
+        chip.className = "user-chip" + (u.name === myName ? " me" : "");
+        chip.innerHTML = '<div class="dot" style="background:' + u.color + '"></div>' +
+                         escapeHtml(u.name) + (u.name === myName ? " (you)" : "");
+        if (u.name === myName) {
+          chip.title = "Click to change your name";
+          chip.onclick = rename;
+        }
+        usersEl.appendChild(chip);
+      }
+    }
+  };
+}
+
+function rename() {
+  const n = prompt("Your name:", myName);
+  if (!n || !n.trim()) return;
+  myName = n.trim().slice(0, 24);
+  localStorage.setItem("tl-name", myName);
+  es.close();
+  connect(); // reconnect so presence picks up the new name
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+connect();
+</script>
+</body>
+</html>

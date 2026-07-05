@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tierlist",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["/private/tmp/claude-501/-Users-sawaiz-Desktop-tierList/49438969-6fe3-413e-84c9-b15d97ab8463/scratchpad/app/server.py"],
+      "port": 3000
+    }
+  ]
+}
