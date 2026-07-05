@@ -3,98 +3,177 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Founder Tier List</title>
+<title>AI Founder Tier List — 格付け</title>
 <style>
   :root {
-    --bg: #101014;
-    --panel: #1a1a21;
-    --card: #26262f;
-    --text: #eaeaf0;
-    --muted: #8b8b99;
+    --paper: #ece1c8;
+    --paper-light: #f6efdd;
+    --slip: #f8f2df;
+    --slip-border: #cbbb97;
+    --ink: #2a2620;
+    --ink-soft: #6f6350;
+    --vermilion: #b6402f;
+    --tier-S: #c73e3a;
+    --tier-A: #d1823b;
+    --tier-B: #c7a139;
+    --tier-C: #82936e;
+    --tier-D: #5b7a9d;
+    --tier-F: #6d5f73;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding: 20px clamp(12px, 4vw, 48px) 60px;
+    color: var(--ink);
+    font: 15px/1.45 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+    padding: 26px clamp(12px, 4vw, 52px) 70px;
+    background-color: var(--paper);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse 120% 90% at 50% 8%, var(--paper-light) 0%, var(--paper) 55%, #e2d4b4 100%);
   }
+  noscript .warn {
+    display: block;
+    background: var(--vermilion);
+    color: var(--slip);
+    padding: 10px 16px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
   header {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 18px;
+    gap: 14px;
   }
-  h1 { font-size: 22px; margin: 0; letter-spacing: .3px; }
-  h1 span { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 10px; }
-  .actions { display: flex; gap: 8px; align-items: center; }
+  .title-wrap { display: flex; align-items: center; gap: 14px; }
+  .hanko {
+    width: 42px; height: 42px;
+    flex-shrink: 0;
+    background: var(--vermilion);
+    color: var(--slip);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    font-weight: 700;
+    transform: rotate(-4deg);
+    box-shadow: 1px 2px 0 rgba(42,38,32,.25);
+  }
+  h1 { font-size: 27px; margin: 0; font-weight: 700; letter-spacing: .5px; }
+  h1 small {
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+  .actions { display: flex; gap: 10px; align-items: center; }
   button {
-    font: 600 14px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    color: var(--text);
-    background: #2c2c3a;
-    border: 1px solid #44445a;
-    border-radius: 9px;
-    padding: 10px 16px;
+    font: 600 14px/1 "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+    color: var(--ink);
+    background: var(--slip);
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    padding: 11px 18px;
     cursor: pointer;
+    box-shadow: 2px 2px 0 rgba(42,38,32,.2);
   }
-  button:hover { border-color: #6a6a88; }
-  button.primary { background: #4a54c8; border-color: #5a64e0; }
-  button.primary:hover { background: #545ee0; }
-  #reset { background: none; border: none; color: var(--muted); font-weight: 400; padding: 10px 4px; }
-  #reset:hover { color: var(--text); }
+  button:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 rgba(42,38,32,.25); }
+  button:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 rgba(42,38,32,.2); }
+  button.primary { background: var(--vermilion); border-color: #8e2f22; color: #f9f3e2; }
+  #reset { background: none; border: none; box-shadow: none; color: var(--ink-soft); font-weight: 400; padding: 11px 4px; }
+  #reset:hover { color: var(--vermilion); transform: none; }
+
+  .brush-divider { margin: 14px 0 24px; opacity: .75; }
+  .brush-divider svg { display: block; width: 100%; height: 14px; }
 
   .tier-row {
     display: flex;
-    background: var(--panel);
-    border-radius: 10px;
-    margin-bottom: 8px;
-    overflow: hidden;
-    min-height: 84px;
+    background: rgba(255, 250, 238, .5);
+    border: 1px solid rgba(160, 140, 96, .45);
+    border-radius: 6px;
+    margin-bottom: 10px;
+    min-height: 88px;
+    box-shadow: 0 1px 4px rgba(90, 75, 45, .08);
   }
   .tier-label {
-    flex: 0 0 84px;
+    flex: 0 0 88px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 30px;
-    font-weight: 800;
-    color: #14141a;
+    border-right: 1px dashed rgba(160, 140, 96, .5);
   }
+  .daub {
+    width: 56px; height: 56px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 27px;
+    font-weight: 700;
+    color: #f9f3e2;
+    text-shadow: 0 1px 2px rgba(42,38,32,.35);
+    border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%;
+    transform: rotate(-3.5deg);
+    box-shadow: inset -2px -3px 0 rgba(42,38,32,.18), 1px 2px 3px rgba(90,75,45,.25);
+  }
+  .tier-row:nth-child(even) .daub { transform: rotate(2.5deg); border-radius: 45% 55% 42% 58% / 55% 45% 60% 40%; }
+  .daub-S { background: var(--tier-S); }
+  .daub-A { background: var(--tier-A); }
+  .daub-B { background: var(--tier-B); }
+  .daub-C { background: var(--tier-C); }
+  .daub-D { background: var(--tier-D); }
+  .daub-F { background: var(--tier-F); }
+
   .tier-cards {
     flex: 1;
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
-    gap: 8px;
-    padding: 8px;
+    gap: 9px;
+    padding: 9px;
     transition: background .15s;
   }
-  .tier-cards.drag-over { background: rgba(255,255,255,.05); }
+  .tier-cards.drag-over, #pool.drag-over { background: rgba(183, 64, 47, .07); }
 
-  #pool-section { margin-top: 26px; }
-  #pool-section h2 { font-size: 14px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px; }
-  #pool { background: var(--panel); border-radius: 10px; min-height: 100px; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
-  #pool.drag-over { background: #20202a; }
+  #pool-section { margin-top: 30px; }
+  #pool-section h2 {
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    margin: 0 0 10px;
+  }
+  #pool {
+    background: rgba(214, 199, 163, .35);
+    border: 1px dashed rgba(160, 140, 96, .6);
+    border-radius: 6px;
+    min-height: 104px;
+    display: flex; flex-wrap: wrap;
+    gap: 9px;
+    padding: 11px;
+  }
 
   .card {
     display: flex;
     align-items: center;
-    gap: 9px;
-    background: var(--card);
-    border: 1px solid #33333f;
-    border-radius: 9px;
-    padding: 7px 13px 7px 8px;
+    gap: 10px;
+    background: var(--slip);
+    border: 1px solid var(--slip-border);
+    border-radius: 3px;
+    padding: 8px 14px 8px 9px;
     cursor: grab;
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
     -webkit-touch-callout: none;
+    box-shadow: 1px 2px 3px rgba(90, 75, 45, .15);
   }
+  .card:nth-child(odd) { transform: rotate(-.4deg); }
+  .card:nth-child(even) { transform: rotate(.35deg); }
   .card:active { cursor: grabbing; }
-  .card:hover { border-color: #52526a; }
+  .card:hover { border-color: var(--vermilion); }
   .card.dragging { opacity: .35; }
   .card.ghost {
     position: fixed;
@@ -102,40 +181,51 @@
     z-index: 1000;
     pointer-events: none;
     margin: 0;
-    box-shadow: 0 12px 32px rgba(0,0,0,.55);
+    box-shadow: 3px 8px 18px rgba(60, 48, 25, .4);
     transform: scale(1.06) rotate(2deg);
-    border-color: #7c8cff;
+    border-color: var(--vermilion);
   }
   body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
   .card .avatar {
     width: 40px; height: 40px;
     border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 14px; color: #fff;
+    font-weight: 700; font-size: 14px;
+    color: #f9f3e2;
     flex-shrink: 0;
-    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    box-shadow: inset -1px -2px 0 rgba(42,38,32,.22);
   }
   .card .who { display: flex; flex-direction: column; }
   .card .who b { font-size: 14px; font-weight: 600; white-space: nowrap; }
-  .card .who small { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+  .card .who small { color: var(--ink-soft); font-size: 11.5px; white-space: nowrap; }
 
   .placeholder {
     width: 3px;
     border-radius: 2px;
-    background: #7c8cff;
+    background: var(--vermilion);
     align-self: stretch;
     margin: 2px -1px;
   }
 
+  footer {
+    margin-top: 36px;
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 12px;
+    letter-spacing: 2px;
+    opacity: .8;
+  }
+
   @media (max-width: 600px) {
-    body { padding: 12px 10px 40px; }
-    h1 { font-size: 18px; }
-    h1 span { display: block; margin: 2px 0 0; font-size: 12px; }
-    .tier-row { min-height: 62px; margin-bottom: 6px; }
-    .tier-label { flex: 0 0 44px; font-size: 22px; }
+    body { padding: 14px 10px 44px; }
+    h1 { font-size: 20px; }
+    .hanko { width: 34px; height: 34px; font-size: 21px; }
+    .tier-row { min-height: 64px; margin-bottom: 7px; }
+    .tier-label { flex: 0 0 52px; }
+    .daub { width: 40px; height: 40px; font-size: 20px; }
     .tier-cards { gap: 6px; padding: 6px; }
     #pool { gap: 6px; padding: 8px; }
-    .card { padding: 5px 9px 5px 6px; gap: 7px; border-radius: 8px; }
+    .card { padding: 5px 10px 5px 6px; gap: 7px; }
     .card .avatar { width: 30px; height: 30px; font-size: 11px; }
     .card .who b { font-size: 12.5px; }
     .card .who small { font-size: 10px; }
@@ -143,20 +233,61 @@
 </style>
 </head>
 <body>
+<noscript><span class="warn">This page needs JavaScript for drag &amp; drop — open it in a web browser (Chrome, Safari…), not a file preview.</span></noscript>
 <header>
-  <h1>AI Founder Tier List <span>drag to rank</span></h1>
+  <div class="title-wrap">
+    <div class="hanko">格</div>
+    <h1>AI Founder Tier List<small>格付け &mdash; drag to rank</small></h1>
+  </div>
   <div class="actions">
     <button id="reset" title="Move everyone back to unranked">reset</button>
     <button id="save" class="primary">&#128248; Save to camera roll</button>
   </div>
 </header>
+<div class="brush-divider" aria-hidden="true">
+  <svg viewBox="0 0 600 14" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M3 8 C 70 4, 140 11, 230 7 S 400 4, 520 8 S 580 9, 597 7"
+          stroke="#2a2620" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".65"/>
+    <path d="M8 10 C 90 7, 180 12, 300 9 S 480 6, 592 10"
+          stroke="#2a2620" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".3"/>
+  </svg>
+</div>
 
-<div id="tiers"></div>
+<div id="tiers">
+  <div class="tier-row"><div class="tier-label"><span class="daub daub-S">S</span></div><div class="tier-cards dropzone" data-tier="S"></div></div>
+  <div class="tier-row"><div class="tier-label"><span class="daub daub-A">A</span></div><div class="tier-cards dropzone" data-tier="A"></div></div>
+  <div class="tier-row"><div class="tier-label"><span class="daub daub-B">B</span></div><div class="tier-cards dropzone" data-tier="B"></div></div>
+  <div class="tier-row"><div class="tier-label"><span class="daub daub-C">C</span></div><div class="tier-cards dropzone" data-tier="C"></div></div>
+  <div class="tier-row"><div class="tier-label"><span class="daub daub-D">D</span></div><div class="tier-cards dropzone" data-tier="D"></div></div>
+  <div class="tier-row"><div class="tier-label"><span class="daub daub-F">F</span></div><div class="tier-cards dropzone" data-tier="F"></div></div>
+</div>
 
 <section id="pool-section">
   <h2>Unranked — drag them up</h2>
-  <div id="pool" class="dropzone" data-tier="pool"></div>
+  <div id="pool" class="dropzone" data-tier="pool">
+    <!-- static markup so the board is visible even without JavaScript (e.g. file previews);
+         the script re-renders this from localStorage on load -->
+    <div class="card" data-id="altman"><div class="avatar" style="background:hsl(24,38%,44%)">SA</div><div class="who"><b>Sam Altman</b><small>OpenAI</small></div></div>
+    <div class="card" data-id="elon"><div class="avatar" style="background:hsl(0,38%,44%)">EM</div><div class="who"><b>Elon Musk</b><small>xAI / Tesla</small></div></div>
+    <div class="card" data-id="dario"><div class="avatar" style="background:hsl(16,38%,44%)">DA</div><div class="who"><b>Dario Amodei</b><small>Anthropic</small></div></div>
+    <div class="card" data-id="demis"><div class="avatar" style="background:hsl(210,38%,44%)">DH</div><div class="who"><b>Demis Hassabis</b><small>Google DeepMind</small></div></div>
+    <div class="card" data-id="ilya"><div class="avatar" style="background:hsl(260,38%,44%)">IS</div><div class="who"><b>Ilya Sutskever</b><small>SSI</small></div></div>
+    <div class="card" data-id="mira"><div class="avatar" style="background:hsl(320,38%,44%)">MM</div><div class="who"><b>Mira Murati</b><small>Thinking Machines</small></div></div>
+    <div class="card" data-id="greg"><div class="avatar" style="background:hsl(40,38%,44%)">GB</div><div class="who"><b>Greg Brockman</b><small>OpenAI</small></div></div>
+    <div class="card" data-id="zuck"><div class="avatar" style="background:hsl(220,38%,44%)">MZ</div><div class="who"><b>Mark Zuckerberg</b><small>Meta AI</small></div></div>
+    <div class="card" data-id="jensen"><div class="avatar" style="background:hsl(120,38%,44%)">JH</div><div class="who"><b>Jensen Huang</b><small>NVIDIA</small></div></div>
+    <div class="card" data-id="mustafa"><div class="avatar" style="background:hsl(190,38%,44%)">MS</div><div class="who"><b>Mustafa Suleyman</b><small>Microsoft AI</small></div></div>
+    <div class="card" data-id="wang"><div class="avatar" style="background:hsl(280,38%,44%)">AW</div><div class="who"><b>Alexandr Wang</b><small>Scale AI</small></div></div>
+    <div class="card" data-id="mensch"><div class="avatar" style="background:hsl(30,38%,44%)">AM</div><div class="who"><b>Arthur Mensch</b><small>Mistral</small></div></div>
+    <div class="card" data-id="liang"><div class="avatar" style="background:hsl(235,38%,44%)">LW</div><div class="who"><b>Liang Wenfeng</b><small>DeepSeek</small></div></div>
+    <div class="card" data-id="clem"><div class="avatar" style="background:hsl(50,38%,44%)">CD</div><div class="who"><b>Clem Delangue</b><small>Hugging Face</small></div></div>
+    <div class="card" data-id="noam"><div class="avatar" style="background:hsl(175,38%,44%)">NS</div><div class="who"><b>Noam Shazeer</b><small>Character.AI</small></div></div>
+    <div class="card" data-id="emad"><div class="avatar" style="background:hsl(300,38%,44%)">EM</div><div class="who"><b>Emad Mostaque</b><small>Stability AI</small></div></div>
+    <div class="card" data-id="aidan"><div class="avatar" style="background:hsl(145,38%,44%)">AG</div><div class="who"><b>Aidan Gomez</b><small>Cohere</small></div></div>
+  </div>
 </section>
+
+<footer>&#12302; drawn with sumi &amp; silicon &#12303;</footer>
 
 <script>
 const FOUNDERS = {
@@ -179,9 +310,10 @@ const FOUNDERS = {
   aidan:   { name: "Aidan Gomez",      org: "Cohere",           hue: 145 },
 };
 
-const TIER_COLORS = { S: "#ff7f7f", A: "#ffbf7f", B: "#ffdf7f", C: "#bfff7f", D: "#7fbfff", F: "#bf7fff" };
+const TIER_COLORS = { S: "#c73e3a", A: "#d1823b", B: "#c7a139", C: "#82936e", D: "#5b7a9d", F: "#6d5f73" };
 const TIERS = ["S", "A", "B", "C", "D", "F"];
 const ALL_ZONES = [...TIERS, "pool"];
+const SERIF = "\"Hiragino Mincho ProN\", \"Yu Mincho\", Georgia, serif";
 
 // ---- state (persisted in localStorage) ---------------------------------
 function defaultState() {
@@ -214,18 +346,12 @@ function saveState() {
   localStorage.setItem("tl-state", JSON.stringify(state));
 }
 
-// ---- build tier rows ---------------------------------------------------
-const tiersEl = document.getElementById("tiers");
-for (const t of TIERS) {
-  const row = document.createElement("div");
-  row.className = "tier-row";
-  row.innerHTML = '<div class="tier-label" style="background:' + TIER_COLORS[t] + '">' + t + "</div>" +
-                  '<div class="tier-cards dropzone" data-tier="' + t + '"></div>';
-  tiersEl.appendChild(row);
-}
-
 function initials(id) {
   return FOUNDERS[id].name.split(" ").map(w => w[0]).join("").slice(0, 2);
+}
+
+function avatarColor(id) {
+  return "hsl(" + FOUNDERS[id].hue + ",38%,44%)";
 }
 
 function makeCard(id) {
@@ -234,7 +360,7 @@ function makeCard(id) {
   el.className = "card";
   el.dataset.id = id;
   el.innerHTML =
-    '<div class="avatar" style="background:linear-gradient(135deg,hsl(' + f.hue + ',65%,55%),hsl(' + (f.hue + 40) + ',65%,40%))">' + initials(id) + "</div>" +
+    '<div class="avatar" style="background:' + avatarColor(id) + '">' + initials(id) + "</div>" +
     '<div class="who"><b>' + f.name + "</b><small>" + f.org + "</small></div>";
   return el;
 }
@@ -419,18 +545,18 @@ function roundedRect(ctx, x, y, w, h, r) {
 
 function buildImageCanvas() {
   const W = 1100, SCALE = 2;
-  const labelW = 90, pad = 16, gap = 10, cardW = 300, cardH = 58;
+  const labelW = 92, pad = 20, gap = 10, cardW = 300, cardH = 58;
   const rowW = W - 2 * pad - labelW - 2 * gap;
   const perRow = Math.max(1, Math.floor((rowW + gap) / (cardW + gap)));
-  const titleH = 88;
+  const titleH = 100;
 
   const tierRows = t => Math.max(1, Math.ceil(state[t].length / perRow));
   const tierH = t => tierRows(t) * (cardH + gap) + gap;
   let H = titleH;
-  for (const t of TIERS) H += tierH(t) + 8;
+  for (const t of TIERS) H += tierH(t) + 10;
   const showPool = state.pool.length > 0;
-  if (showPool) H += 36 + tierH("pool") + 8;
-  H += 28;
+  if (showPool) H += 38 + tierH("pool") + 10;
+  H += 34;
 
   const canvas = document.createElement("canvas");
   canvas.width = W * SCALE;
@@ -438,60 +564,93 @@ function buildImageCanvas() {
   const ctx = canvas.getContext("2d");
   ctx.scale(SCALE, SCALE);
 
-  ctx.fillStyle = "#101014";
+  // parchment background with soft vignette
+  const bg = ctx.createRadialGradient(W / 2, H * .15, 80, W / 2, H / 2, Math.max(W, H));
+  bg.addColorStop(0, "#f6efdd");
+  bg.addColorStop(.55, "#ece1c8");
+  bg.addColorStop(1, "#dfd0ae");
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = "#eaeaf0";
-  ctx.font = "800 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText("AI Founder Tier List", pad, 46);
-  ctx.fillStyle = "#8b8b99";
-  ctx.font = "400 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-  ctx.fillText(new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }), pad, 70);
+  // hanko seal
+  ctx.save();
+  ctx.translate(pad + 24, 44);
+  ctx.rotate(-4 * Math.PI / 180);
+  ctx.fillStyle = "#b6402f";
+  roundedRect(ctx, -24, -24, 48, 48, 8);
+  ctx.fill();
+  ctx.fillStyle = "#f9f3e2";
+  ctx.font = "700 30px " + SERIF;
+  ctx.textAlign = "center";
+  ctx.fillText("格", 0, 11);
+  ctx.restore();
+  ctx.textAlign = "left";
+
+  ctx.fillStyle = "#2a2620";
+  ctx.font = "700 32px " + SERIF;
+  ctx.fillText("AI Founder Tier List", pad + 62, 46);
+  ctx.fillStyle = "#6f6350";
+  ctx.font = "400 15px " + SERIF;
+  ctx.fillText("格付け — " + new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }), pad + 62, 72);
+
+  // brush divider
+  ctx.strokeStyle = "rgba(42,38,32,.6)";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(pad, 88);
+  ctx.bezierCurveTo(W * .25, 84, W * .45, 92, W * .65, 87);
+  ctx.bezierCurveTo(W * .8, 84, W * .9, 90, W - pad, 87);
+  ctx.stroke();
 
   function drawCard(id, x, y) {
     const f = FOUNDERS[id];
-    ctx.fillStyle = "#26262f";
-    roundedRect(ctx, x, y, cardW, cardH, 9);
+    ctx.fillStyle = "#f8f2df";
+    roundedRect(ctx, x, y, cardW, cardH, 3);
     ctx.fill();
-    ctx.strokeStyle = "#3a3a48";
+    ctx.strokeStyle = "#cbbb97";
     ctx.lineWidth = 1;
     ctx.stroke();
     const cx = x + 12 + 20, cy = y + cardH / 2, R = 20;
-    const g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-    g.addColorStop(0, "hsl(" + f.hue + ",65%,55%)");
-    g.addColorStop(1, "hsl(" + (f.hue + 40) + ",65%,40%)");
-    ctx.fillStyle = g;
+    ctx.fillStyle = avatarColor(id);
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillStyle = "#f9f3e2";
+    ctx.font = "700 14px " + SERIF;
     ctx.textAlign = "center";
     ctx.fillText(initials(id), cx, cy + 5);
     ctx.textAlign = "left";
-    ctx.fillStyle = "#eaeaf0";
-    ctx.font = "600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillStyle = "#2a2620";
+    ctx.font = "600 15px " + SERIF;
     ctx.fillText(f.name, x + 58, y + 26);
-    ctx.fillStyle = "#8b8b99";
-    ctx.font = "400 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText(f.org, x + 58, y + 43);
+    ctx.fillStyle = "#6f6350";
+    ctx.font = "400 12px " + SERIF;
+    ctx.fillText(f.org, x + 58, y + 44);
   }
 
   function drawZone(ids, y, h, label, labelBg) {
-    ctx.fillStyle = "#1a1a21";
-    roundedRect(ctx, pad, y, W - 2 * pad, h, 10);
+    ctx.fillStyle = "rgba(255,250,238,.55)";
+    roundedRect(ctx, pad, y, W - 2 * pad, h, 6);
     ctx.fill();
+    ctx.strokeStyle = "rgba(160,140,96,.5)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
     if (labelBg) {
+      // painted daub for the tier letter
+      const dx = pad + labelW / 2, dy = y + h / 2;
       ctx.save();
-      roundedRect(ctx, pad, y, W - 2 * pad, h, 10);
-      ctx.clip();
+      ctx.translate(dx, dy);
+      ctx.rotate(-3.5 * Math.PI / 180);
       ctx.fillStyle = labelBg;
-      ctx.fillRect(pad, y, labelW, h);
-      ctx.restore();
-      ctx.fillStyle = "#14141a";
-      ctx.font = "800 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 30, 27, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f9f3e2";
+      ctx.font = "700 28px " + SERIF;
       ctx.textAlign = "center";
-      ctx.fillText(label, pad + labelW / 2, y + h / 2 + 12);
+      ctx.fillText(label, 0, 10);
+      ctx.restore();
       ctx.textAlign = "left";
     }
     ids.forEach((id, i) => {
@@ -503,14 +662,14 @@ function buildImageCanvas() {
   let y = titleH;
   for (const t of TIERS) {
     drawZone(state[t], y, tierH(t), t, TIER_COLORS[t]);
-    y += tierH(t) + 8;
+    y += tierH(t) + 10;
   }
   if (showPool) {
-    ctx.fillStyle = "#8b8b99";
-    ctx.font = "600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-    ctx.fillText("UNRANKED", pad, y + 22);
-    y += 36;
-    drawZone(state.pool, y, tierH("pool"), "", "#3a3a48");
+    ctx.fillStyle = "#6f6350";
+    ctx.font = "600 13px " + SERIF;
+    ctx.fillText("U N R A N K E D", pad, y + 24);
+    y += 38;
+    drawZone(state.pool, y, tierH("pool"), "", null);
   }
   return canvas;
 }
