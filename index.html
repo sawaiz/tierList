@@ -216,19 +216,80 @@
     opacity: .8;
   }
 
-  @media (max-width: 600px) {
-    body { padding: 14px 10px 44px; }
-    h1 { font-size: 20px; }
-    .hanko { width: 34px; height: 34px; font-size: 21px; }
-    .tier-row { min-height: 64px; margin-bottom: 7px; }
-    .tier-label { flex: 0 0 52px; }
-    .daub { width: 40px; height: 40px; font-size: 20px; }
-    .tier-cards { gap: 6px; padding: 6px; }
-    #pool { gap: 6px; padding: 8px; }
-    .card { padding: 5px 10px 5px 6px; gap: 7px; }
-    .card .avatar { width: 30px; height: 30px; font-size: 11px; }
-    .card .who b { font-size: 12.5px; }
-    .card .who small { font-size: 10px; }
+  #dock { display: none; }
+
+  /* ---- mobile: single non-scrolling screen -------------------------- */
+  @media (max-width: 700px) {
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 10px 12px;
+      touch-action: manipulation; /* no double-tap zoom */
+    }
+    header { align-items: center; flex-wrap: nowrap; }
+    .title-wrap { gap: 8px; }
+    .hanko { width: 30px; height: 30px; font-size: 18px; border-radius: 5px; }
+    h1 { font-size: 17px; white-space: nowrap; }
+    h1 small { display: none; }
+    .actions { gap: 4px; }
+    .save-long { display: none; }
+    button.primary { padding: 9px 11px; font-size: 12px; white-space: nowrap; }
+    #reset { padding: 9px 2px; font-size: 12px; }
+    .brush-divider { margin: 8px 0 10px; }
+    .brush-divider svg { height: 8px; }
+
+    #tiers { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+    .tier-row { flex: 1 1 0; min-height: 0; margin: 0; }
+    .tier-label { flex: 0 0 46px; }
+    .daub, .tier-row:nth-child(even) .daub { width: 34px; height: 34px; font-size: 17px; }
+    .tier-cards { gap: 5px; padding: 5px 6px; overflow-y: auto; }
+    /* placed founders shrink to face chips */
+    .tier-cards .card { padding: 0; border: none; background: none; box-shadow: none; }
+    .tier-cards .card .who { display: none; }
+    .tier-cards .card .avatar {
+      width: 34px; height: 34px; font-size: 12px;
+      box-shadow: 0 1px 2px rgba(42,38,32,.35), inset -1px -2px 0 rgba(42,38,32,.22);
+    }
+    /* the page never scrolls here, so cards own the touch gesture outright */
+    .card { touch-action: none; }
+    .card:nth-child(odd), .card:nth-child(even) { transform: none; }
+
+    #pool-section, footer { display: none; }
+
+    #dock {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 8px 10px 10px;
+      background: rgba(214, 199, 163, .35);
+      border: 1px dashed rgba(160, 140, 96, .6);
+      border-radius: 8px;
+    }
+    #dock-hint {
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      letter-spacing: .5px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #dock-body { display: flex; align-items: center; gap: 10px; min-height: 58px; }
+    #featured-slot { flex-shrink: 0; }
+    #dock-rest {
+      flex: 1;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 3px 2px;
+    }
+    #dock-rest .card { padding: 0; border: none; background: none; box-shadow: none; flex-shrink: 0; }
+    #dock-rest .card .who { display: none; }
+    #dock-rest .card .avatar { width: 34px; height: 34px; font-size: 12px; opacity: .75; }
   }
 </style>
 </head>
@@ -241,7 +302,7 @@
   </div>
   <div class="actions">
     <button id="reset" title="Move everyone back to unranked">reset</button>
-    <button id="save" class="primary">&#128248; Save to camera roll</button>
+    <button id="save" class="primary">&#128248; Save<span class="save-long"> to camera roll</span></button>
   </div>
 </header>
 <div class="brush-divider" aria-hidden="true">
@@ -286,6 +347,15 @@
     <div class="card" data-id="aidan"><div class="avatar" style="background:hsl(145,38%,44%)">AG</div><div class="who"><b>Aidan Gomez</b><small>Cohere</small></div></div>
   </div>
 </section>
+
+<!-- mobile-only bottom dock: featured founder + swipeable queue -->
+<div id="dock">
+  <div id="dock-hint">drag to a tier &middot; or tap a row</div>
+  <div id="dock-body">
+    <div id="featured-slot" class="dropzone" data-tier="pool"></div>
+    <div id="dock-rest" class="dropzone" data-tier="pool"></div>
+  </div>
+</div>
 
 <footer>&#12302; drawn with sumi &amp; silicon &#12303;</footer>
 
@@ -365,13 +435,66 @@ function makeCard(id) {
   return el;
 }
 
+const isMobile = () => matchMedia("(max-width: 700px)").matches;
+let selectedId = null; // founder featured in the mobile dock
+
 function render() {
-  for (const zone of document.querySelectorAll(".dropzone")) {
+  for (const zone of document.querySelectorAll(".tier-cards.dropzone, #pool")) {
     zone.innerHTML = "";
     for (const id of (state[zone.dataset.tier] || [])) zone.appendChild(makeCard(id));
   }
+  renderDock();
+}
+
+function featuredId() {
+  return state.pool.includes(selectedId) ? selectedId : state.pool[0];
+}
+
+function renderDock() {
+  const slot = document.getElementById("featured-slot");
+  const rest = document.getElementById("dock-rest");
+  slot.innerHTML = "";
+  rest.innerHTML = "";
+  const feat = featuredId();
+  if (feat) slot.appendChild(makeCard(feat));
+  for (const id of state.pool) if (id !== feat) rest.appendChild(makeCard(id));
+  document.getElementById("dock-hint").textContent = feat
+    ? "drag or tap a row to place · tap a face to unrank"
+    : "all ranked — \u{1F4F8} save it!";
 }
 render();
+
+// ---- mobile tap interactions -------------------------------------------
+let suppressClick = false; // a real drag just ended; ignore the trailing click
+
+document.addEventListener("click", e => {
+  if (!isMobile() || suppressClick) return;
+  const card = e.target.closest(".card");
+  if (card) {
+    const id = card.dataset.id;
+    if (card.closest("#dock-rest")) {            // tap queue face → feature it
+      selectedId = id;
+      renderDock();
+    } else if (card.closest(".tier-cards")) {    // tap placed face → unrank it
+      for (const t in state) state[t] = state[t].filter(x => x !== id);
+      state.pool.unshift(id);
+      selectedId = id;
+      saveState();
+      render();
+    }
+    return; // featured card itself: drag it (or tap a row)
+  }
+  const row = e.target.closest(".tier-row");
+  if (row) {                                     // tap a row → place featured founder
+    const tier = row.querySelector(".tier-cards").dataset.tier;
+    const feat = featuredId();
+    if (!feat) return;
+    state.pool = state.pool.filter(x => x !== feat);
+    state[tier].push(feat);
+    saveState();
+    render();
+  }
+});
 
 // keep multiple open tabs in sync (also stops a stale tab clobbering a newer save)
 window.addEventListener("storage", e => {
@@ -416,7 +539,10 @@ document.addEventListener("pointerdown", e => {
   };
   try { card.setPointerCapture(e.pointerId); } catch (_) {}
   if (e.pointerType === "mouse") e.preventDefault();
-  else drag.holdTimer = setTimeout(() => {
+  // mobile layout never scrolls (touch-action:none on cards), so touch drags
+  // start on movement like a mouse — no hold delay. Scrolling layouts
+  // (desktop-width touch screens) keep hold-to-lift.
+  else if (!isMobile()) drag.holdTimer = setTimeout(() => {
     if (drag && !drag.active) activateDrag(drag.lastX, drag.lastY);
   }, 180);
 });
@@ -427,7 +553,8 @@ function activateDrag(x, y) {
   drag.offY = y - r.top;
   const ghost = drag.card.cloneNode(true);
   ghost.classList.add("ghost");
-  ghost.style.width = r.width + "px";
+  // face chips (mobile) blow up to a full card while dragging; full cards keep their width
+  if (r.width > 80) ghost.style.width = r.width + "px";
   document.body.appendChild(ghost);
   drag.ghost = ghost;
   drag.active = true;
@@ -479,6 +606,7 @@ document.addEventListener("pointermove", e => {
   if (!drag.active) {
     const moved = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
     if (drag.type === "mouse") { if (moved > 4) activateDrag(e.clientX, e.clientY); }
+    else if (isMobile()) { if (moved > 6) activateDrag(e.clientX, e.clientY); }
     else if (moved > 12) endDrag();                    // finger is scrolling, not dragging
     return;
   }
@@ -512,6 +640,10 @@ document.addEventListener("pointercancel", e => {
 
 function endDrag() {
   clearTimeout(drag.holdTimer);
+  if (drag.active) {                 // swallow the click that follows a real drag
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 400);
+  }
   if (drag.ghost) drag.ghost.remove();
   drag.card.classList.remove("dragging");
   drag = null;
