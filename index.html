@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Founder Tier List — Multiplayer</title>
+<title>AI Founder Tier List</title>
 <style>
   :root {
     --bg: #101014;
@@ -30,18 +30,21 @@
   }
   h1 { font-size: 22px; margin: 0; letter-spacing: .3px; }
   h1 span { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 10px; }
-  #users { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .user-chip {
-    display: flex; align-items: center; gap: 6px;
-    background: var(--panel);
-    border: 1px solid #2c2c36;
-    border-radius: 999px;
-    padding: 4px 12px 4px 5px;
-    font-size: 13px;
+  .actions { display: flex; gap: 8px; align-items: center; }
+  button {
+    font: 600 14px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: #2c2c3a;
+    border: 1px solid #44445a;
+    border-radius: 9px;
+    padding: 10px 16px;
+    cursor: pointer;
   }
-  .user-chip .dot { width: 18px; height: 18px; border-radius: 50%; }
-  .user-chip.me { cursor: pointer; border-color: #4a4a5c; }
-  .user-chip.me:hover { border-color: #6a6a80; }
+  button:hover { border-color: #6a6a88; }
+  button.primary { background: #4a54c8; border-color: #5a64e0; }
+  button.primary:hover { background: #545ee0; }
+  #reset { background: none; border: none; color: var(--muted); font-weight: 400; padding: 10px 4px; }
+  #reset:hover { color: var(--text); }
 
   .tier-row {
     display: flex;
@@ -124,28 +127,6 @@
     margin: 2px -1px;
   }
 
-  #feed {
-    position: fixed;
-    left: 16px; bottom: 14px;
-    display: flex; flex-direction: column; gap: 5px;
-    pointer-events: none;
-    max-width: 70vw;
-  }
-  .feed-item {
-    background: rgba(26,26,33,.92);
-    border: 1px solid #2c2c36;
-    border-radius: 8px;
-    padding: 6px 12px;
-    font-size: 13px;
-    color: var(--muted);
-    animation: fadeout 5s forwards;
-  }
-  .feed-item b { color: var(--text); }
-  @keyframes fadeout { 0%,75% { opacity: 1; } 100% { opacity: 0; } }
-
-  #status { font-size: 12px; color: var(--muted); }
-  #status.offline { color: #ff8080; }
-
   @media (max-width: 600px) {
     body { padding: 12px 10px 40px; }
     h1 { font-size: 18px; }
@@ -163,10 +144,10 @@
 </head>
 <body>
 <header>
-  <h1>AI Founder Tier List <span>drag to rank &middot; live for everyone here</span></h1>
-  <div style="display:flex;align-items:center;gap:14px">
-    <div id="status">connecting…</div>
-    <div id="users"></div>
+  <h1>AI Founder Tier List <span>drag to rank</span></h1>
+  <div class="actions">
+    <button id="reset" title="Move everyone back to unranked">reset</button>
+    <button id="save" class="primary">&#128248; Save to camera roll</button>
   </div>
 </header>
 
@@ -176,8 +157,6 @@
   <h2>Unranked — drag them up</h2>
   <div id="pool" class="dropzone" data-tier="pool"></div>
 </section>
-
-<div id="feed"></div>
 
 <script>
 const FOUNDERS = {
@@ -202,16 +181,38 @@ const FOUNDERS = {
 
 const TIER_COLORS = { S: "#ff7f7f", A: "#ffbf7f", B: "#ffdf7f", C: "#bfff7f", D: "#7fbfff", F: "#bf7fff" };
 const TIERS = ["S", "A", "B", "C", "D", "F"];
+const ALL_ZONES = [...TIERS, "pool"];
 
-// ---- identity ----------------------------------------------------------
-const ADJ = ["Swift","Brave","Sneaky","Cosmic","Turbo","Chill","Feral","Noble","Quantum","Spicy"];
-const ANIMAL = ["Otter","Falcon","Panda","Mantis","Walrus","Lynx","Gecko","Heron","Badger","Axolotl"];
-let myName = localStorage.getItem("tl-name") ||
-  ADJ[Math.random()*ADJ.length|0] + " " + ANIMAL[Math.random()*ANIMAL.length|0];
-let myColor = localStorage.getItem("tl-color") ||
-  "hsl(" + (Math.random()*360|0) + ",70%,60%)";
-localStorage.setItem("tl-name", myName);
-localStorage.setItem("tl-color", myColor);
+// ---- state (persisted in localStorage) ---------------------------------
+function defaultState() {
+  const s = {};
+  for (const t of TIERS) s[t] = [];
+  s.pool = Object.keys(FOUNDERS);
+  return s;
+}
+
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("tl-state"));
+    const s = {};
+    const seen = new Set();
+    for (const t of ALL_ZONES) {
+      s[t] = (raw[t] || []).filter(id => FOUNDERS[id] && !seen.has(id));
+      s[t].forEach(id => seen.add(id));
+    }
+    for (const id of Object.keys(FOUNDERS)) if (!seen.has(id)) s.pool.push(id);
+    return s;
+  } catch (_) {
+    return defaultState();
+  }
+}
+
+let state = loadState();
+let dragging = null; // founder id being dragged
+
+function saveState() {
+  localStorage.setItem("tl-state", JSON.stringify(state));
+}
 
 // ---- build tier rows ---------------------------------------------------
 const tiersEl = document.getElementById("tiers");
@@ -223,30 +224,40 @@ for (const t of TIERS) {
   tiersEl.appendChild(row);
 }
 
+function initials(id) {
+  return FOUNDERS[id].name.split(" ").map(w => w[0]).join("").slice(0, 2);
+}
+
 function makeCard(id) {
   const f = FOUNDERS[id];
-  const initials = f.name.split(" ").map(w => w[0]).join("").slice(0, 2);
   const el = document.createElement("div");
   el.className = "card";
   el.dataset.id = id;
   el.innerHTML =
-    '<div class="avatar" style="background:linear-gradient(135deg,hsl(' + f.hue + ',65%,55%),hsl(' + (f.hue + 40) + ',65%,40%))">' + initials + "</div>" +
+    '<div class="avatar" style="background:linear-gradient(135deg,hsl(' + f.hue + ',65%,55%),hsl(' + (f.hue + 40) + ',65%,40%))">' + initials(id) + "</div>" +
     '<div class="who"><b>' + f.name + "</b><small>" + f.org + "</small></div>";
   return el;
 }
 
-// ---- render ------------------------------------------------------------
-let state = null;          // { S:[ids], ..., pool:[ids] }
-let dragging = null;       // founder id being dragged
-let pendingState = null;   // remote state that arrived mid-drag
-
 function render() {
-  if (!state) return;
   for (const zone of document.querySelectorAll(".dropzone")) {
     zone.innerHTML = "";
     for (const id of (state[zone.dataset.tier] || [])) zone.appendChild(makeCard(id));
   }
 }
+render();
+
+// keep multiple open tabs in sync (also stops a stale tab clobbering a newer save)
+window.addEventListener("storage", e => {
+  if (e.key === "tl-state" && !drag) { state = loadState(); render(); }
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  if (!confirm("Move everyone back to unranked?")) return;
+  state = defaultState();
+  saveState();
+  render();
+});
 
 // ---- drag & drop (pointer events: works for mouse AND touch) -----------
 const placeholder = document.createElement("div");
@@ -362,14 +373,9 @@ document.addEventListener("pointerup", e => {
   }
   endDrag();
   if (tier) {
-    // optimistic local apply
     for (const t in state) state[t] = state[t].filter(x => x !== id);
     state[tier].splice(idx, 0, id);
-    fetch("/move", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, tier, index: idx, by: myName }),
-    }).catch(() => {});
+    saveState();
   }
   render();
 });
@@ -388,7 +394,6 @@ function endDrag() {
   placeholder.remove();
   document.body.classList.remove("is-dragging");
   document.querySelectorAll(".drag-over").forEach(z => z.classList.remove("drag-over"));
-  if (pendingState) { state = pendingState; pendingState = null; render(); }
 }
 
 // while a card is lifted, stop the browser from scrolling under the finger
@@ -401,63 +406,137 @@ document.addEventListener("contextmenu", e => {
   if (drag) e.preventDefault();
 });
 
-// ---- realtime ----------------------------------------------------------
-const statusEl = document.getElementById("status");
-const usersEl = document.getElementById("users");
-const feedEl = document.getElementById("feed");
-let es = null;
+// ---- save to camera roll -----------------------------------------------
+function roundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
 
-function connect() {
-  es = new EventSource("/events?name=" + encodeURIComponent(myName) +
-                       "&color=" + encodeURIComponent(myColor));
-  es.onopen = () => { statusEl.textContent = "live"; statusEl.classList.remove("offline"); };
-  es.onerror = () => { statusEl.textContent = "reconnecting…"; statusEl.classList.add("offline"); };
-  es.onmessage = e => {
-    const msg = JSON.parse(e.data);
-    if (msg.type === "state") {
-      if (dragging) pendingState = msg.tiers;
-      else { state = msg.tiers; render(); }
-      if (msg.by && msg.by !== myName && msg.moved) {
-        const item = document.createElement("div");
-        item.className = "feed-item";
-        const dest = msg.to === "pool" ? "unranked" : msg.to + " tier";
-        item.innerHTML = "<b>" + escapeHtml(msg.by) + "</b> moved <b>" +
-                         FOUNDERS[msg.moved].name + "</b> to <b>" + dest + "</b>";
-        feedEl.appendChild(item);
-        setTimeout(() => item.remove(), 5000);
-        while (feedEl.children.length > 4) feedEl.firstChild.remove();
-      }
-    } else if (msg.type === "users") {
-      usersEl.innerHTML = "";
-      for (const u of msg.users) {
-        const chip = document.createElement("div");
-        chip.className = "user-chip" + (u.name === myName ? " me" : "");
-        chip.innerHTML = '<div class="dot" style="background:' + u.color + '"></div>' +
-                         escapeHtml(u.name) + (u.name === myName ? " (you)" : "");
-        if (u.name === myName) {
-          chip.title = "Click to change your name";
-          chip.onclick = rename;
-        }
-        usersEl.appendChild(chip);
-      }
+function buildImageCanvas() {
+  const W = 1100, SCALE = 2;
+  const labelW = 90, pad = 16, gap = 10, cardW = 300, cardH = 58;
+  const rowW = W - 2 * pad - labelW - 2 * gap;
+  const perRow = Math.max(1, Math.floor((rowW + gap) / (cardW + gap)));
+  const titleH = 88;
+
+  const tierRows = t => Math.max(1, Math.ceil(state[t].length / perRow));
+  const tierH = t => tierRows(t) * (cardH + gap) + gap;
+  let H = titleH;
+  for (const t of TIERS) H += tierH(t) + 8;
+  const showPool = state.pool.length > 0;
+  if (showPool) H += 36 + tierH("pool") + 8;
+  H += 28;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(SCALE, SCALE);
+
+  ctx.fillStyle = "#101014";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "#eaeaf0";
+  ctx.font = "800 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText("AI Founder Tier List", pad, 46);
+  ctx.fillStyle = "#8b8b99";
+  ctx.font = "400 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText(new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }), pad, 70);
+
+  function drawCard(id, x, y) {
+    const f = FOUNDERS[id];
+    ctx.fillStyle = "#26262f";
+    roundedRect(ctx, x, y, cardW, cardH, 9);
+    ctx.fill();
+    ctx.strokeStyle = "#3a3a48";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    const cx = x + 12 + 20, cy = y + cardH / 2, R = 20;
+    const g = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    g.addColorStop(0, "hsl(" + f.hue + ",65%,55%)");
+    g.addColorStop(1, "hsl(" + (f.hue + 40) + ",65%,40%)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(initials(id), cx, cy + 5);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#eaeaf0";
+    ctx.font = "600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(f.name, x + 58, y + 26);
+    ctx.fillStyle = "#8b8b99";
+    ctx.font = "400 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText(f.org, x + 58, y + 43);
+  }
+
+  function drawZone(ids, y, h, label, labelBg) {
+    ctx.fillStyle = "#1a1a21";
+    roundedRect(ctx, pad, y, W - 2 * pad, h, 10);
+    ctx.fill();
+    if (labelBg) {
+      ctx.save();
+      roundedRect(ctx, pad, y, W - 2 * pad, h, 10);
+      ctx.clip();
+      ctx.fillStyle = labelBg;
+      ctx.fillRect(pad, y, labelW, h);
+      ctx.restore();
+      ctx.fillStyle = "#14141a";
+      ctx.font = "800 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, pad + labelW / 2, y + h / 2 + 12);
+      ctx.textAlign = "left";
     }
-  };
+    ids.forEach((id, i) => {
+      const col = i % perRow, row = Math.floor(i / perRow);
+      drawCard(id, pad + labelW + gap + col * (cardW + gap), y + gap + row * (cardH + gap));
+    });
+  }
+
+  let y = titleH;
+  for (const t of TIERS) {
+    drawZone(state[t], y, tierH(t), t, TIER_COLORS[t]);
+    y += tierH(t) + 8;
+  }
+  if (showPool) {
+    ctx.fillStyle = "#8b8b99";
+    ctx.font = "600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText("UNRANKED", pad, y + 22);
+    y += 36;
+    drawZone(state.pool, y, tierH("pool"), "", "#3a3a48");
+  }
+  return canvas;
 }
 
-function rename() {
-  const n = prompt("Your name:", myName);
-  if (!n || !n.trim()) return;
-  myName = n.trim().slice(0, 24);
-  localStorage.setItem("tl-name", myName);
-  es.close();
-  connect(); // reconnect so presence picks up the new name
+async function saveImage() {
+  const canvas = buildImageCanvas();
+  const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+  const file = new File([blob], "ai-founder-tierlist.png", { type: "image/png" });
+  // iOS/Android: share sheet has "Save Image" straight to the camera roll
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (err) {
+      if (err.name === "AbortError") return; // user closed the sheet
+    }
+  }
+  // desktop fallback: plain download
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ai-founder-tierlist.png";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-connect();
+document.getElementById("save").addEventListener("click", saveImage);
 </script>
 </body>
 </html>
